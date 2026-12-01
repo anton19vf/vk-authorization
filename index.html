@@ -12,32 +12,30 @@
 
   <h2>Social Auto Publisher</h2>
 
-  <button onclick="authorize()"
-          style="padding:12px;font-size:16px">
+  <button onclick="authorize()">
     Авторизоваться ВКонтакте
   </button>
 
-  <pre id="result"
-       style="white-space:pre-wrap">Загрузка VK Bridge...</pre>
+  <p id="result">Ожидание авторизации</p>
+
+  <button id="copyButton"
+          onclick="copyToken()"
+          hidden>
+    Скопировать ключ
+  </button>
 
   <script>
-    const result = document.getElementById('result');
+    let token = '';
 
-    async function init() {
-      try {
-        await vkBridge.send('VKWebAppInit');
-        result.textContent = 'VK Bridge подключён';
-      } catch (error) {
-        result.textContent = 'Ошибка инициализации';
-      }
-    }
+    vkBridge.send('VKWebAppInit');
 
     async function authorize() {
-      result.textContent = 'Запрашиваем разрешение...';
+      const result = document.getElementById('result');
+      const button = document.getElementById('copyButton');
 
-      const timer = setTimeout(() => {
-        result.textContent = 'Ответ VK не получен за 60 секунд';
-      }, 60000);
+      token = '';
+      button.hidden = true;
+      result.textContent = 'Запрашиваем разрешение...';
 
       try {
         const data = await vkBridge.send(
@@ -48,19 +46,37 @@
           }
         );
 
-        result.textContent = data.access_token
-          ? 'Ключ получен! Права: ' + data.scope
-          : 'Ключ отсутствует';
+        token = data.access_token || '';
+
+        if (token) {
+          result.textContent = 'Ключ получен! Права: ' + data.scope;
+          button.hidden = false;
+        } else {
+          result.textContent = 'Ключ отсутствует';
+        }
 
       } catch (error) {
-        result.textContent = 'Ошибка авторизации. Код: ' +
-          (error?.error_data?.error_code || 'неизвестен');
-      } finally {
-        clearTimeout(timer);
+        result.textContent = 'Ошибка авторизации';
       }
     }
 
-    init();
+    async function copyToken() {
+      if (!token) return;
+
+      try {
+        await vkBridge.send(
+          'VKWebAppCopyText',
+          { text: token }
+        );
+
+        document.getElementById('result').textContent =
+          'Ключ скопирован!';
+
+      } catch (error) {
+        document.getElementById('result').textContent =
+          'Не удалось скопировать ключ';
+      }
+    }
   </script>
 
 </body>
