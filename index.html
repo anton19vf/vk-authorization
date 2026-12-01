@@ -1,0 +1,67 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+  <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+</head>
+
+<body style="background:white;color:black;padding:20px;font-family:Arial">
+
+  <h2>Social Auto Publisher</h2>
+
+  <button onclick="authorize()"
+          style="padding:12px;font-size:16px">
+    Авторизоваться ВКонтакте
+  </button>
+
+  <pre id="result"
+       style="white-space:pre-wrap">Загрузка VK Bridge...</pre>
+
+  <script>
+    const result = document.getElementById('result');
+
+    async function init() {
+      try {
+        await vkBridge.send('VKWebAppInit');
+        result.textContent = 'VK Bridge подключён';
+      } catch (error) {
+        result.textContent = 'Ошибка инициализации';
+      }
+    }
+
+    async function authorize() {
+      result.textContent = 'Запрашиваем разрешение...';
+
+      const timer = setTimeout(() => {
+        result.textContent = 'Ответ VK не получен за 60 секунд';
+      }, 60000);
+
+      try {
+        const data = await vkBridge.send(
+          'VKWebAppGetAuthToken',
+          {
+            app_id: 54933314,
+            scope: 'photos'
+          }
+        );
+
+        result.textContent = data.access_token
+          ? 'Ключ получен! Права: ' + data.scope
+          : 'Ключ отсутствует';
+
+      } catch (error) {
+        result.textContent = 'Ошибка авторизации. Код: ' +
+          (error?.error_data?.error_code || 'неизвестен');
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    init();
+  </script>
+
+</body>
+</html>
